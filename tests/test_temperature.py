@@ -5,7 +5,7 @@ The gate runs these with pytest. The seeded Foreman task adds
 test fails against the pre-change production code and passes afterward.
 """
 
-from src.temperature import celsius_to_fahrenheit
+from src.temperature import celsius_to_fahrenheit, fahrenheit_to_celsius
 
 
 def test_freezing_point():
@@ -18,3 +18,11 @@ def test_boiling_point():
 
 def test_body_temperature():
     assert celsius_to_fahrenheit(37.0) == 98.6
+
+
+def test_fahrenheit_freezing():
+    assert fahrenheit_to_celsius(32.0) == 0.0
+
+
+def test_fahrenheit_boiling():
+    assert fahrenheit_to_celsius(212.0) == 100.0
