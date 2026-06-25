@@ -1,0 +1,4 @@
+# Dev tooling used by the Foreman gate and for local checks.
+# Pinned loosely; bump as needed.
+ruff>=0.6
+pytest>=8.0

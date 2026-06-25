@@ -1,0 +1,66 @@
+# Foreman on a non-Go (Python) project.
+#
+# This AgenticTask asks a Foreman coder Agent to add a `fahrenheit_to_celsius`
+# function (and a biting test) to this example repo. The key piece is
+# spec.gateProfile: it swaps Foreman's default Go gate for a Python one, so the
+# clean-room verify gate formats, lints, compiles, and tests the project with
+# Python tooling instead of go/gofmt/golangci-lint.
+#
+# Before applying:
+#   1. Publish this repo somewhere the coder can push to (a fork it owns, or a
+#      repo whose remote the foreman-agent is configured for).
+#   2. Set spec.payload.repo / branch below to that repo.
+#   3. Point spec.agentRef at a coder Agent in your cluster
+#      (`kubectl get agents`).
+#
+# Apply:
+#   kubectl apply -f examples/agentictask-python.yaml
+#
+# Watch:
+#   kubectl get agentictask foreman-python-example -w
+#   kubectl get agentictask foreman-python-example -o yaml | yq '.status'
+apiVersion: foreman.llmkube.dev/v1alpha1
+kind: AgenticTask
+metadata:
+  name: foreman-python-example
+  namespace: default
+  labels:
+    foreman.llmkube.dev/role: coder
+spec:
+  kind: issue-fix
+  agentRef:
+    name: REPLACE_WITH_YOUR_CODER_AGENT
+  timeoutSeconds: 1800
+
+  # ---- The Python gate ----
+  # language: python seeds ruff/pytest/compileall presets in the python:3.13
+  # image. We override each command to `pip install` the tool first, because
+  # the stock python:3.13 image does not ship ruff or pytest. For a project
+  # with real dependencies, prefer a pre-baked image (set `image:` to it and
+  # drop the pip-install prefixes).
+  gateProfile:
+    language: python
+    image: python:3.13
+    sourceExtensions: [".py"]
+    commands:
+      format: "pip install -q ruff && ruff format --check ."
+      lint: "pip install -q ruff && ruff check ."
+      build: "python -m compileall src tests"
+      test: "pip install -q pytest && pytest -q"
+
+  payload:
+    repo: REPLACE_WITH_OWNER/foreman-python-example
+    # No real GitHub issue is required: the prompt below is the task. If you
+    # file this as an issue instead, set `issue:` to its number and Foreman
+    # will pull the body itself.
+    issue: 0
+    prompt: |
+      Add a `fahrenheit_to_celsius(fahrenheit: float) -> float` function to
+      src/temperature.py that converts a Fahrenheit temperature to Celsius,
+      mirroring the existing `celsius_to_fahrenheit`.
+
+      Add a test in tests/test_temperature.py that exercises it at the
+      freezing point (32F -> 0C), the boiling point (212F -> 100C), and body
+      temperature (98.6F -> 37C).
+
+      Keep the code formatted (ruff format) and lint-clean (ruff check).
